@@ -654,9 +654,39 @@ class _UserManagementViewState extends State<_UserManagementView> {
     } catch (_) { setState(() => _loading = false); }
   }
 
+  String _roleLabel(String role) {
+    switch (role) {
+      case 'master_admin': return 'Master Admin';
+      case 'course_coordinator': return 'Course Coordinator';
+      case 'instructor': return 'Instructor';
+      case 'lab_incharge': return 'Lab Incharge';
+      case 'lab_to': return 'Lab TO';
+      case 'lab_assistant': return 'Lab Assistant';
+      case 'student': return 'Student';
+      default: return role;
+    }
+  }
+
+  Color _roleColor(String role) {
+    switch (role) {
+      case 'master_admin': return Colors.red;
+      case 'course_coordinator': return Colors.blue;
+      case 'instructor': return Colors.teal;
+      case 'lab_incharge': return Colors.green;
+      case 'lab_to': return Colors.orange;
+      case 'lab_assistant': return Colors.purple;
+      case 'student': return Colors.indigo;
+      default: return Colors.grey;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_loading) return const Center(child: CircularProgressIndicator());
+
+    final pendingCount = _users.where((u) => u['status'] == 'pending').length;
+    final approvedCount = _users.where((u) => u['status'] == 'approved').length;
+
     return Padding(
       padding: const EdgeInsets.all(24),
       child: Column(
@@ -664,31 +694,148 @@ class _UserManagementViewState extends State<_UserManagementView> {
         children: [
           Text('User Management', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold)),
           const SizedBox(height: 4),
-          Text('${_users.where((u) => u['status'] == 'pending').length} pending approvals', style: TextStyle(color: Colors.orange[700])),
-          const SizedBox(height: 16),
+          Row(children: [
+            if (pendingCount > 0)
+              Chip(
+                avatar: const Icon(Icons.hourglass_top, size: 16, color: Colors.orange),
+                label: Text('$pendingCount pending approvals', style: TextStyle(color: Colors.orange[700], fontSize: 12)),
+                backgroundColor: Colors.orange.withValues(alpha: 0.1),
+              ),
+            const SizedBox(width: 8),
+            Text('$approvedCount active users • ${_users.length} total', style: TextStyle(color: Colors.grey[600], fontSize: 13)),
+          ]),
+          const SizedBox(height: 8),
+          Card(
+            color: Colors.blue[50],
+            child: const Padding(
+              padding: EdgeInsets.all(12),
+              child: Row(children: [
+                Icon(Icons.info_outline, color: Colors.blue, size: 20),
+                SizedBox(width: 8),
+                Expanded(child: Text(
+                  'All new registrations require Master Admin approval before users can access the system.',
+                  style: TextStyle(fontSize: 12, color: Colors.blue),
+                )),
+              ]),
+            ),
+          ),
+          const SizedBox(height: 12),
           Expanded(
             child: ListView.builder(
               itemCount: _users.length,
               itemBuilder: (context, i) {
                 final u = _users[i];
+                final isPending = u['status'] == 'pending';
+                final isRejected = u['status'] == 'rejected';
+                final isSelf = u['role'] == 'master_admin' && u['email'] == context.read<AuthProvider>().user?['email'];
+
                 return Card(
-                  margin: const EdgeInsets.only(bottom: 4),
+                  margin: const EdgeInsets.only(bottom: 6),
+                  color: isPending ? Colors.orange.withValues(alpha: 0.05) : (isRejected ? Colors.red.withValues(alpha: 0.05) : null),
                   child: ListTile(
-                    leading: CircleAvatar(child: Text(u['name'][0])),
-                    title: Text(u['name']),
-                    subtitle: Text('${u['email']} • ${u['student_staff_id'] ?? ''} • ${u['role']}'),
-                    trailing: u['status'] == 'pending'
-                        ? Row(mainAxisSize: MainAxisSize.min, children: [
-                            IconButton(icon: const Icon(Icons.check_circle, color: Colors.green), tooltip: 'Approve',
-                              onPressed: () async { await _api.updateUserStatus(u['id'], 'approved'); _load(); }),
-                            IconButton(icon: const Icon(Icons.cancel, color: Colors.red), tooltip: 'Reject',
-                              onPressed: () async { await _api.updateUserStatus(u['id'], 'rejected'); _load(); }),
-                          ])
-                        : Chip(label: Text(u['status'].toUpperCase(), style: TextStyle(fontSize: 11, color: u['status'] == 'approved' ? Colors.green : Colors.red))),
+                    leading: CircleAvatar(
+                      backgroundColor: _roleColor(u['role']).withValues(alpha: 0.15),
+                      child: Text(u['name'][0], style: TextStyle(color: _roleColor(u['role']), fontWeight: FontWeight.bold)),
+                    ),
+                    title: Row(children: [
+                      Text(u['name'], style: const TextStyle(fontWeight: FontWeight.w600)),
+                      const SizedBox(width: 8),
+                      Chip(
+                        label: Text(_roleLabel(u['role']), style: TextStyle(fontSize: 10, color: _roleColor(u['role']), fontWeight: FontWeight.bold)),
+                        backgroundColor: _roleColor(u['role']).withValues(alpha: 0.1),
+                        visualDensity: VisualDensity.compact,
+                        padding: EdgeInsets.zero,
+                      ),
+                    ]),
+                    subtitle: Text('${u['email']}${u['student_staff_id'] != null ? ' • ${u['student_staff_id']}' : ''}'),
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        // Status actions
+                        if (isPending) ...[
+                          IconButton(
+                            icon: const Icon(Icons.check_circle, color: Colors.green),
+                            tooltip: 'Approve',
+                            onPressed: () async {
+                              await _api.updateUserStatus(u['id'], 'approved');
+                              _load();
+                              if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${u['name']} approved'), backgroundColor: Colors.green));
+                            },
+                          ),
+                          IconButton(
+                            icon: const Icon(Icons.cancel, color: Colors.red),
+                            tooltip: 'Reject',
+                            onPressed: () async {
+                              await _api.updateUserStatus(u['id'], 'rejected');
+                              _load();
+                            },
+                          ),
+                        ] else ...[
+                          // Status chip
+                          Chip(
+                            label: Text(
+                              u['status'].toUpperCase(),
+                              style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold,
+                                color: u['status'] == 'approved' ? Colors.green : Colors.red),
+                            ),
+                            backgroundColor: (u['status'] == 'approved' ? Colors.green : Colors.red).withValues(alpha: 0.1),
+                            visualDensity: VisualDensity.compact,
+                          ),
+                        ],
+                        // Delete button (not for self)
+                        if (!isSelf)
+                          IconButton(
+                            icon: Icon(Icons.delete_outline, color: Colors.red[300], size: 20),
+                            tooltip: 'Remove user',
+                            onPressed: () => _confirmDeleteUser(u),
+                          ),
+                      ],
+                    ),
                   ),
                 );
               },
             ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _confirmDeleteUser(Map<String, dynamic> user) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Remove User'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Are you sure you want to remove "${user['name']}" from the system?'),
+            const SizedBox(height: 8),
+            Text('Role: ${_roleLabel(user['role'])}', style: TextStyle(color: Colors.grey[600], fontSize: 13)),
+            Text('Email: ${user['email']}', style: TextStyle(color: Colors.grey[600], fontSize: 13)),
+            const SizedBox(height: 12),
+            const Text('This action cannot be undone.', style: TextStyle(color: Colors.red, fontWeight: FontWeight.w500)),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white),
+            onPressed: () async {
+              try {
+                await _api.deleteUser(user['id']);
+                if (ctx.mounted) Navigator.pop(ctx);
+                _load();
+                if (mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('${user['name']} has been removed'), backgroundColor: Colors.red));
+                }
+              } catch (e) {
+                if (ctx.mounted) ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(content: Text('Error: $e')));
+              }
+            },
+            child: const Text('Remove'),
           ),
         ],
       ),

@@ -31,10 +31,9 @@ const register = async (req, res) => {
     const salt = await bcrypt.genSalt(10);
     const password_hash = await bcrypt.hash(password, salt);
 
-    // Determine approval status
-    // Staff roles (non-student) are auto-approved; students need admin approval
+    // All new registrations require Master Admin approval
     const userRole = role || 'student';
-    const status = userRole === 'student' ? 'pending' : 'approved';
+    const status = 'pending';
 
     const [result] = await pool.query(
       'INSERT INTO users (name, email, password_hash, role, student_staff_id, phone, status) VALUES (?, ?, ?, ?, ?, ?, ?)',
@@ -42,9 +41,7 @@ const register = async (req, res) => {
     );
 
     res.status(201).json({
-      message: userRole === 'student'
-        ? 'Registration successful. Your account is pending admin approval.'
-        : 'Registration successful.',
+      message: 'Registration successful. Your account is pending Master Admin approval.',
       userId: result.insertId
     });
   } catch (error) {
@@ -76,9 +73,13 @@ const login = async (req, res) => {
       return res.status(401).json({ message: 'Invalid email or password.' });
     }
 
-    // Check if account is approved (for students)
+    // Check if account is approved
     if (user.status === 'rejected') {
-      return res.status(403).json({ message: 'Your registration has been rejected.' });
+      return res.status(403).json({ message: 'Your registration has been rejected. Please contact the administrator.' });
+    }
+
+    if (user.status === 'pending') {
+      return res.status(403).json({ message: 'Your account is pending Master Admin approval. Please wait for approval before logging in.' });
     }
 
     // Generate JWT
@@ -247,6 +248,31 @@ const updateUserRole = async (req, res) => {
   }
 };
 
+// Delete (remove) a user — Master Admin only
+const deleteUser = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const userId = parseInt(id);
+
+    // Prevent master admin from deleting themselves
+    if (userId === req.user.id) {
+      return res.status(400).json({ message: 'You cannot delete your own account.' });
+    }
+
+    // Check if user exists
+    const [users] = await pool.query('SELECT id, name, role FROM users WHERE id = ?', [userId]);
+    if (users.length === 0) {
+      return res.status(404).json({ message: 'User not found.' });
+    }
+
+    await pool.query('DELETE FROM users WHERE id = ?', [userId]);
+    res.json({ message: `User "${users[0].name}" has been removed from the system.` });
+  } catch (error) {
+    console.error('Delete user error:', error);
+    res.status(500).json({ message: 'Server error.' });
+  }
+};
+
 module.exports = {
   register,
   login,
@@ -256,5 +282,6 @@ module.exports = {
   getPendingUsers,
   getAllUsers,
   updateUserStatus,
-  updateUserRole
+  updateUserRole,
+  deleteUser
 };

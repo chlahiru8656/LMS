@@ -17,5 +17,6 @@ router.get('/users', authenticate, authorize('master_admin'), authController.get
 router.get('/users/pending', authenticate, authorize('master_admin'), authController.getPendingUsers);
 router.put('/users/:id/status', authenticate, authorize('master_admin'), authController.updateUserStatus);
 router.put('/users/:id/role', authenticate, authorize('master_admin'), authController.updateUserRole);
+router.delete('/users/:id', authenticate, authorize('master_admin'), authController.deleteUser);
 
 module.exports = router;

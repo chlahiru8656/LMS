@@ -76,6 +76,10 @@ class ApiService {
     return await _dio.put('/auth/users/$id/role', data: {'role': role});
   }
 
+  Future<Response> deleteUser(int id) async {
+    return await _dio.delete('/auth/users/$id');
+  }
+
   // ============================================================
   // ACADEMIC
   // ============================================================

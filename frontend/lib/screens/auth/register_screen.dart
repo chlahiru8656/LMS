@@ -19,6 +19,16 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _studentIdController = TextEditingController();
   final _phoneController = TextEditingController();
   bool _obscurePassword = true;
+  String _selectedRole = 'student';
+
+  static const _roles = {
+    'student': 'Student',
+    'course_coordinator': 'Course Coordinator',
+    'instructor': 'Instructor',
+    'lab_incharge': 'Lab Incharge',
+    'lab_to': 'Lab Technical Officer',
+    'lab_assistant': 'Lab Assistant',
+  };
 
   @override
   void dispose() {
@@ -41,13 +51,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
       'password': _passwordController.text,
       'student_staff_id': _studentIdController.text.trim(),
       'phone': _phoneController.text.trim(),
-      'role': 'student',
+      'role': _selectedRole,
     });
 
     if (success && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Registration successful! Your account is pending admin approval.'),
+          content: Text('Registration successful! Your account is pending Master Admin approval.'),
           backgroundColor: Colors.green,
           duration: Duration(seconds: 4),
         ),
@@ -113,6 +123,19 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         controller: _studentIdController,
                         decoration: InputDecoration(labelText: 'Student/Staff ID (e.g. 23/ENG056)', prefixIcon: const Icon(Icons.badge_outlined), border: OutlineInputBorder(borderRadius: BorderRadius.circular(12))),
                         validator: (v) => v == null || v.isEmpty ? 'Required' : null,
+                      ),
+                      const SizedBox(height: 12),
+
+                      DropdownButtonFormField<String>(
+                        value: _selectedRole,
+                        decoration: InputDecoration(
+                          labelText: 'Role',
+                          prefixIcon: const Icon(Icons.work_outlined),
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                        ),
+                        items: _roles.entries.map((e) =>
+                          DropdownMenuItem(value: e.key, child: Text(e.value))).toList(),
+                        onChanged: (v) => setState(() => _selectedRole = v!),
                       ),
                       const SizedBox(height: 12),
 
