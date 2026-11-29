@@ -190,7 +190,7 @@ const getPendingUsers = async (req, res) => {
   }
 };
 
-// Get all users
+// Get all users (Master Admin only)
 const getAllUsers = async (req, res) => {
   try {
     const [users] = await pool.query(
@@ -199,6 +199,26 @@ const getAllUsers = async (req, res) => {
     res.json(users);
   } catch (error) {
     console.error('Get all users error:', error);
+    res.status(500).json({ message: 'Server error.' });
+  }
+};
+
+// Get users by role (any authenticated user — for dropdowns like instructor selection)
+const getUsersByRole = async (req, res) => {
+  try {
+    const { role } = req.params;
+    const validRoles = ['course_coordinator', 'instructor', 'lab_incharge', 'lab_to', 'lab_assistant', 'student'];
+    if (!validRoles.includes(role)) {
+      return res.status(400).json({ message: 'Invalid role.' });
+    }
+
+    const [users] = await pool.query(
+      'SELECT id, name, email, role, student_staff_id FROM users WHERE role = ? AND status = ? ORDER BY name',
+      [role, 'approved']
+    );
+    res.json(users);
+  } catch (error) {
+    console.error('Get users by role error:', error);
     res.status(500).json({ message: 'Server error.' });
   }
 };
@@ -281,6 +301,7 @@ module.exports = {
   changePassword,
   getPendingUsers,
   getAllUsers,
+  getUsersByRole,
   updateUserStatus,
   updateUserRole,
   deleteUser

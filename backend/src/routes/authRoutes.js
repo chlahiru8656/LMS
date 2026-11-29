@@ -12,6 +12,9 @@ router.get('/profile', authenticate, authController.getProfile);
 router.put('/profile', authenticate, authController.updateProfile);
 router.put('/change-password', authenticate, authController.changePassword);
 
+// Get users by role (any authenticated user — for booking form dropdowns)
+router.get('/users/role/:role', authenticate, authController.getUsersByRole);
+
 // Master Admin only
 router.get('/users', authenticate, authorize('master_admin'), authController.getAllUsers);
 router.get('/users/pending', authenticate, authorize('master_admin'), authController.getPendingUsers);

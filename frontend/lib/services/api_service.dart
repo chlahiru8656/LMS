@@ -316,13 +316,13 @@ class ApiService {
   }
 
   // ============================================================
-  // USERS (for instructor selection)
+  // USERS (for instructor selection, dropdowns)
   // ============================================================
   Future<Response> getUsersByRole(String role) async {
-    return await _dio.get('/auth/users', queryParameters: {'role': role});
+    return await _dio.get('/auth/users/role/$role');
   }
 
   Future<Response> getApprovedStudents() async {
-    return await _dio.get('/auth/users', queryParameters: {'role': 'student', 'status': 'approved'});
+    return await _dio.get('/auth/users/role/student');
   }
 }
