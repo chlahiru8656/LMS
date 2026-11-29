@@ -1,5 +1,6 @@
 const express = require('express');
 const cors = require('cors');
+const path = require('path');
 require('dotenv').config();
 
 const authRoutes = require('./routes/authRoutes');
@@ -25,7 +26,7 @@ app.get('/api/health', (req, res) => {
   res.json({ status: 'OK', message: 'LMS BML API is running', timestamp: new Date().toISOString() });
 });
 
-// Routes
+// API Routes
 app.use('/api/auth', authRoutes);
 app.use('/api/academic', academicRoutes);
 app.use('/api/bookings', bookingRoutes);
@@ -34,9 +35,18 @@ app.use('/api/consumables', consumableRoutes);
 app.use('/api/cleaning', cleaningRoutes);
 app.use('/api/dashboard', dashboardRoutes);
 
-// 404 handler
-app.use((req, res) => {
-  res.status(404).json({ message: 'Route not found.' });
+// Serve Flutter web build (production)
+const webBuildPath = path.join(__dirname, '..', 'public');
+app.use(express.static(webBuildPath));
+
+// All non-API routes serve the Flutter app (SPA fallback)
+app.get(/^(?!\/api).*/, (req, res) => {
+  const indexPath = path.join(webBuildPath, 'index.html');
+  res.sendFile(indexPath, (err) => {
+    if (err) {
+      res.status(404).json({ message: 'Web app not built yet. Run: flutter build web' });
+    }
+  });
 });
 
 // Error handler
@@ -46,12 +56,11 @@ app.use((err, req, res, next) => {
 });
 
 const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => {
+app.listen(PORT, '0.0.0.0', () => {
   console.log(`\n=================================`);
-  console.log(`  LMS BML API Server`);
+  console.log(`  LMS BML — Production Server`);
   console.log(`  Running on port ${PORT}`);
-  console.log(`  http://localhost:${PORT}`);
+  console.log(`  Local:   http://localhost:${PORT}`);
+  console.log(`  Network: http://<your-ip>:${PORT}`);
   console.log(`=================================\n`);
 });
-
-module.exports = app;

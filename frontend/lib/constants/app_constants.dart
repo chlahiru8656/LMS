@@ -1,5 +1,7 @@
 class AppConstants {
-  static const String apiBaseUrl = 'http://localhost:5000/api';
+  // In production, use relative URL so it works on any host/IP
+  // For development, use 'http://localhost:5000/api'
+  static const String apiBaseUrl = '/api';
   static const String appName = 'LMS - BML';
   static const String appFullName = 'Laboratory Management System';
   static const String labName = 'Building Material Laboratory';
