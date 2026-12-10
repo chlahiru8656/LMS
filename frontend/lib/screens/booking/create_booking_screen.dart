@@ -247,7 +247,7 @@ class _CreateBookingScreenState extends State<CreateBookingScreen> {
 
         // Batch dropdown
         DropdownButtonFormField<int>(
-          value: _selectedBatchId,
+          initialValue: _selectedBatchId,
           decoration: const InputDecoration(labelText: 'Batch *', border: OutlineInputBorder(), prefixIcon: Icon(Icons.groups)),
           items: _batches.map<DropdownMenuItem<int>>((b) =>
             DropdownMenuItem(value: b['id'] as int, child: Text(b['name']))).toList(),
@@ -257,7 +257,7 @@ class _CreateBookingScreenState extends State<CreateBookingScreen> {
 
         // Semester dropdown
         DropdownButtonFormField<int>(
-          value: _selectedSemesterId,
+          initialValue: _selectedSemesterId,
           decoration: const InputDecoration(labelText: 'Semester *', border: OutlineInputBorder(), prefixIcon: Icon(Icons.date_range)),
           items: _semesters.map<DropdownMenuItem<int>>((s) =>
             DropdownMenuItem(value: s['id'] as int, child: Text(s['name']))).toList(),
@@ -267,7 +267,7 @@ class _CreateBookingScreenState extends State<CreateBookingScreen> {
 
         // Course dropdown
         DropdownButtonFormField<int>(
-          value: _selectedCourseId,
+          initialValue: _selectedCourseId,
           decoration: const InputDecoration(labelText: 'Course *', border: OutlineInputBorder(), prefixIcon: Icon(Icons.menu_book)),
           items: _courses.map<DropdownMenuItem<int>>((c) =>
             DropdownMenuItem(value: c['id'] as int, child: Text('${c['code']} — ${c['name']}'))).toList(),
@@ -277,7 +277,7 @@ class _CreateBookingScreenState extends State<CreateBookingScreen> {
 
         // Practical dropdown
         DropdownButtonFormField<int>(
-          value: _selectedPracticalId,
+          initialValue: _selectedPracticalId,
           decoration: const InputDecoration(labelText: 'Practical *', border: OutlineInputBorder(), prefixIcon: Icon(Icons.science)),
           items: _practicals.map<DropdownMenuItem<int>>((p) =>
             DropdownMenuItem(value: p['id'] as int, child: Text(p['name']))).toList(),

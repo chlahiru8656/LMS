@@ -155,29 +155,37 @@ const recordUsage = async (req, res) => {
       return res.status(400).json({ message: 'Quantity used and usage date are required.' });
     }
 
-    // Verify consumable exists
-    const [consumable] = await pool.query('SELECT id, current_stock FROM consumables WHERE id = ?', [id]);
-    if (consumable.length === 0) {
-      return res.status(404).json({ message: 'Consumable not found.' });
-    }
-
-    if (consumable[0].current_stock < quantity_used) {
-      return res.status(400).json({ message: 'Insufficient stock.' });
+    const numericQuantity = Number(quantity_used);
+    if (!Number.isFinite(numericQuantity) || numericQuantity <= 0) {
+      return res.status(400).json({ message: 'Quantity used must be greater than zero.' });
     }
 
     const connection = await pool.getConnection();
     try {
       await connection.beginTransaction();
 
+      const [consumable] = await connection.query(
+        'SELECT id, current_stock FROM consumables WHERE id = ? FOR UPDATE',
+        [id]
+      );
+      if (consumable.length === 0) {
+        await connection.rollback();
+        return res.status(404).json({ message: 'Consumable not found.' });
+      }
+      if (Number(consumable[0].current_stock) < numericQuantity) {
+        await connection.rollback();
+        return res.status(400).json({ message: 'Insufficient stock.' });
+      }
+
       const [result] = await connection.query(
         `INSERT INTO usage_logs (consumable_id, quantity_used, usage_date, purpose, used_by)
          VALUES (?, ?, ?, ?, ?)`,
-        [id, quantity_used, usage_date, purpose || null, req.user.id]
+        [id, numericQuantity, usage_date, purpose || null, req.user.id]
       );
 
       await connection.query(
         'UPDATE consumables SET current_stock = current_stock - ? WHERE id = ?',
-        [quantity_used, id]
+        [numericQuantity, id]
       );
 
       await connection.commit();
@@ -228,26 +236,34 @@ const recordReplenishment = async (req, res) => {
     if (!quantity_added) {
       return res.status(400).json({ message: 'Quantity added is required.' });
     }
+    const numericQuantity = Number(quantity_added);
+    if (!Number.isFinite(numericQuantity) || numericQuantity <= 0) {
+      return res.status(400).json({ message: 'Quantity added must be greater than zero.' });
+    }
 
     // Verify consumable exists
-    const [consumable] = await pool.query('SELECT id FROM consumables WHERE id = ?', [id]);
+    const connection = await pool.getConnection();
+    await connection.beginTransaction();
+    const [consumable] = await connection.query(
+      'SELECT id FROM consumables WHERE id = ? FOR UPDATE',
+      [id]
+    );
     if (consumable.length === 0) {
+      await connection.rollback();
+      connection.release();
       return res.status(404).json({ message: 'Consumable not found.' });
     }
 
-    const connection = await pool.getConnection();
     try {
-      await connection.beginTransaction();
-
       const [result] = await connection.query(
         `INSERT INTO replenishments (consumable_id, quantity_added, supplier, cost, remarks, created_by)
          VALUES (?, ?, ?, ?, ?, ?)`,
-        [id, quantity_added, supplier || null, cost || null, remarks || null, req.user.id]
+        [id, numericQuantity, supplier || null, cost || null, remarks || null, req.user.id]
       );
 
       await connection.query(
         'UPDATE consumables SET current_stock = current_stock + ? WHERE id = ?',
-        [quantity_added, id]
+        [numericQuantity, id]
       );
 
       await connection.commit();

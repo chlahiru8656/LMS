@@ -7,6 +7,7 @@ import '../academic/academic_management_screen.dart';
 import '../equipment/equipment_management_screen.dart';
 import '../consumable/consumable_management_screen.dart';
 import '../booking/create_booking_screen.dart';
+import '../cleaning/cleaning_schedule_screen.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -100,6 +101,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         const NavigationRailDestination(icon: Icon(Icons.school_outlined), selectedIcon: Icon(Icons.school), label: Text('Academic')),
         const NavigationRailDestination(icon: Icon(Icons.build_outlined), selectedIcon: Icon(Icons.build), label: Text('Equipment')),
         const NavigationRailDestination(icon: Icon(Icons.inventory_2_outlined), selectedIcon: Icon(Icons.inventory_2), label: Text('Consumables')),
+        const NavigationRailDestination(icon: Icon(Icons.cleaning_services_outlined), selectedIcon: Icon(Icons.cleaning_services), label: Text('Cleaning')),
       ]);
     }
 
@@ -107,6 +109,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       destinations.addAll([
         const NavigationRailDestination(icon: Icon(Icons.build_outlined), selectedIcon: Icon(Icons.build), label: Text('Equipment')),
         const NavigationRailDestination(icon: Icon(Icons.inventory_2_outlined), selectedIcon: Icon(Icons.inventory_2), label: Text('Consumables')),
+        const NavigationRailDestination(icon: Icon(Icons.cleaning_services_outlined), selectedIcon: Icon(Icons.cleaning_services), label: Text('Cleaning')),
       ]);
     }
 
@@ -140,6 +143,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       case 3: return const AcademicManagementScreen();
       case 4: return const EquipmentManagementScreen();
       case 5: return const ConsumableManagementScreen();
+      case 6: return const CleaningScheduleScreen();
       default: return const _DashboardHome();
     }
   }
@@ -166,6 +170,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       case 1: return const _BookingListView();
       case 2: return const EquipmentManagementScreen();
       case 3: return const ConsumableManagementScreen();
+      case 4: return const CleaningScheduleScreen();
       default: return const _DashboardHome();
     }
   }
@@ -757,9 +762,11 @@ class _UserManagementViewState extends State<_UserManagementView> {
                             icon: const Icon(Icons.check_circle, color: Colors.green),
                             tooltip: 'Approve',
                             onPressed: () async {
+                              final messenger = ScaffoldMessenger.of(context);
                               await _api.updateUserStatus(u['id'], 'approved');
+                              if (!mounted) return;
                               _load();
-                              if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${u['name']} approved'), backgroundColor: Colors.green));
+                              messenger.showSnackBar(SnackBar(content: Text('${u['name']} approved'), backgroundColor: Colors.green));
                             },
                           ),
                           IconButton(
@@ -767,6 +774,7 @@ class _UserManagementViewState extends State<_UserManagementView> {
                             tooltip: 'Reject',
                             onPressed: () async {
                               await _api.updateUserStatus(u['id'], 'rejected');
+                              if (!mounted) return;
                               _load();
                             },
                           ),

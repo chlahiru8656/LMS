@@ -19,16 +19,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _studentIdController = TextEditingController();
   final _phoneController = TextEditingController();
   bool _obscurePassword = true;
-  String _selectedRole = 'student';
-
-  static const _roles = {
-    'student': 'Student',
-    'course_coordinator': 'Course Coordinator',
-    'instructor': 'Instructor',
-    'lab_incharge': 'Lab Incharge',
-    'lab_to': 'Lab Technical Officer',
-    'lab_assistant': 'Lab Assistant',
-  };
 
   @override
   void dispose() {
@@ -51,7 +41,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
       'password': _passwordController.text,
       'student_staff_id': _studentIdController.text.trim(),
       'phone': _phoneController.text.trim(),
-      'role': _selectedRole,
     });
 
     if (success && mounted) {
@@ -126,19 +115,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       ),
                       const SizedBox(height: 12),
 
-                      DropdownButtonFormField<String>(
-                        value: _selectedRole,
-                        decoration: InputDecoration(
-                          labelText: 'Role',
-                          prefixIcon: const Icon(Icons.work_outlined),
-                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                        ),
-                        items: _roles.entries.map((e) =>
-                          DropdownMenuItem(value: e.key, child: Text(e.value))).toList(),
-                        onChanged: (v) => setState(() => _selectedRole = v!),
-                      ),
-                      const SizedBox(height: 12),
-
                       TextFormField(
                         controller: _emailController,
                         keyboardType: TextInputType.emailAddress,
@@ -169,7 +145,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         ),
                         validator: (v) {
                           if (v == null || v.isEmpty) return 'Required';
-                          if (v.length < 6) return 'Minimum 6 characters';
+                          if (v.length < 12) return 'Minimum 12 characters';
                           return null;
                         },
                       ),

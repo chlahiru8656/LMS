@@ -185,7 +185,7 @@ class _EquipmentManagementScreenState extends State<EquipmentManagementScreen> {
                   ]),
                   const SizedBox(height: 12),
                   DropdownButtonFormField<String>(
-                    value: status,
+                    initialValue: status,
                     decoration: const InputDecoration(labelText: 'Status', border: OutlineInputBorder()),
                     items: const [
                       DropdownMenuItem(value: 'available', child: Text('Available')),
@@ -365,7 +365,7 @@ class _EquipmentManagementScreenState extends State<EquipmentManagementScreen> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 DropdownButtonFormField<String>(
-                  value: type,
+                  initialValue: type,
                   decoration: const InputDecoration(labelText: 'Type', border: OutlineInputBorder()),
                   items: const [
                     DropdownMenuItem(value: 'routine', child: Text('Routine')),

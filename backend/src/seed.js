@@ -5,6 +5,10 @@ const path = require('path');
 require('dotenv').config();
 
 async function seed() {
+  if (process.env.NODE_ENV === 'production' || process.env.ALLOW_TEST_SEED !== 'true') {
+    throw new Error('Test seed is disabled. Set NODE_ENV=development and ALLOW_TEST_SEED=true only in a disposable environment.');
+  }
+
   console.log('\n🚀 LMS BML Database Setup\n');
 
   // Connect without database first to create it

@@ -1,6 +1,6 @@
 class AppConstants {
-  // In production, use relative URL so it works on any host/IP
-  // For development, use 'http://localhost:5000/api'
+  // Web builds use the same-origin relative URL.
+  // Native builds use an explicit development server URL.
   static const String apiBaseUrl = '/api';
   static const String appName = 'LMS - BML';
   static const String appFullName = 'Laboratory Management System';

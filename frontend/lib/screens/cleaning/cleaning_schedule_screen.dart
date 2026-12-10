@@ -279,7 +279,7 @@ class _CleaningScheduleScreenState extends State<CleaningScheduleScreen> with Si
                   decoration: const InputDecoration(labelText: 'Description', border: OutlineInputBorder())),
                 const SizedBox(height: 12),
                 DropdownButtonFormField<String>(
-                  value: frequency,
+                  initialValue: frequency,
                   decoration: const InputDecoration(labelText: 'Frequency', border: OutlineInputBorder()),
                   items: const [
                     DropdownMenuItem(value: 'daily', child: Text('Daily')),

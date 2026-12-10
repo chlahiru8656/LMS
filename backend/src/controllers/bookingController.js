@@ -10,35 +10,32 @@ const createBookingRequest = async (req, res) => {
     if (!practical_id || !instructor_id || !booking_date || !start_time || !end_time) {
       return res.status(400).json({ message: 'Practical, instructor, date, start time and end time are required.' });
     }
-
-    // Check for time slot conflicts
-    const [conflicts] = await pool.query(
-      `SELECT id FROM booking_requests 
-       WHERE lab_id = 1 
-       AND booking_date = ? 
-       AND status IN ('pending', 'to_reviewed', 'approved')
-       AND ((start_time < ? AND end_time > ?) OR (start_time < ? AND end_time > ?) OR (start_time >= ? AND end_time <= ?))`,
-      [booking_date, end_time, start_time, end_time, start_time, start_time, end_time]
-    );
-
-    if (conflicts.length > 0) {
-      return res.status(409).json({ message: 'This time slot conflicts with an existing booking.' });
+    if (end_time <= start_time) {
+      return res.status(400).json({ message: 'End time must be after start time.' });
     }
-
-    // Check for cleaning schedule conflicts
-    const [cleaningConflicts] = await pool.query(
-      `SELECT cs.id FROM cleaning_schedules cs
-       JOIN cleaning_logs cl ON cs.id = cl.schedule_id
-       WHERE cs.lab_id = 1
-       AND cl.scheduled_date = ?
-       AND cl.status = 'pending'
-       AND cs.scheduled_time IS NOT NULL`,
-      [booking_date]
-    );
+    const bookingTimestamp = new Date(`${booking_date}T${start_time}:00`);
+    if (Number.isNaN(bookingTimestamp.getTime()) || bookingTimestamp <= new Date()) {
+      return res.status(400).json({ message: 'Booking date and time must be in the future.' });
+    }
 
     const connection = await pool.getConnection();
     try {
       await connection.beginTransaction();
+
+      const [conflicts] = await connection.query(
+        `SELECT id FROM booking_requests
+         WHERE lab_id = 1
+         AND booking_date = ?
+         AND status IN ('pending', 'to_reviewed', 'approved')
+         AND start_time < ? AND end_time > ?
+         FOR UPDATE`,
+        [booking_date, end_time, start_time]
+      );
+
+      if (conflicts.length > 0) {
+        await connection.rollback();
+        return res.status(409).json({ message: 'This time slot conflicts with an existing booking.' });
+      }
 
       // Create the booking request
       const [result] = await connection.query(

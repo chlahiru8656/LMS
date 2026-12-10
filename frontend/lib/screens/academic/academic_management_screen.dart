@@ -195,7 +195,7 @@ class _AcademicManagementScreenState extends State<AcademicManagementScreen> wit
           children: [
             Expanded(
               child: DropdownButtonFormField<int>(
-                value: _selectedBatchId,
+                initialValue: _selectedBatchId,
                 decoration: const InputDecoration(
                   labelText: 'Select Batch',
                   border: OutlineInputBorder(),
@@ -259,7 +259,7 @@ class _AcademicManagementScreenState extends State<AcademicManagementScreen> wit
           children: [
             Expanded(
               child: DropdownButtonFormField<int>(
-                value: _selectedBatchId,
+                initialValue: _selectedBatchId,
                 decoration: const InputDecoration(labelText: 'Batch', border: OutlineInputBorder(), isDense: true),
                 items: _batches.map<DropdownMenuItem<int>>((b) =>
                   DropdownMenuItem(value: b['id'] as int, child: Text(b['name']))).toList(),
@@ -274,7 +274,7 @@ class _AcademicManagementScreenState extends State<AcademicManagementScreen> wit
             const SizedBox(width: 12),
             Expanded(
               child: DropdownButtonFormField<int>(
-                value: _selectedSemesterId,
+                initialValue: _selectedSemesterId,
                 decoration: const InputDecoration(labelText: 'Semester', border: OutlineInputBorder(), isDense: true),
                 items: _semesters.map<DropdownMenuItem<int>>((s) =>
                   DropdownMenuItem(value: s['id'] as int, child: Text(s['name']))).toList(),
@@ -623,7 +623,7 @@ class _AcademicManagementScreenState extends State<AcademicManagementScreen> wit
                   await _api.bulkEnroll(courseId, selected.toList());
                   if (ctx.mounted) {
                     Navigator.pop(ctx);
-                    ScaffoldMessenger.of(context).showSnackBar(
+                    ScaffoldMessenger.of(ctx).showSnackBar(
                       SnackBar(content: Text('${selected.length} students enrolled successfully')));
                   }
                 } catch (e) {

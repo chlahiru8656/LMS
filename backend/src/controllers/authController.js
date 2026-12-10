@@ -1,6 +1,8 @@
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const pool = require('../config/db');
+const { publicRegistrationRole } = require('../config/authPolicy');
+const { recordAudit } = require('../services/audit');
 require('dotenv').config();
 
 // Register a new user
@@ -12,9 +14,15 @@ const register = async (req, res) => {
     if (!name || !email || !password) {
       return res.status(400).json({ message: 'Name, email and password are required.' });
     }
+    if (password.length < 12) {
+      return res.status(400).json({ message: 'Password must be at least 12 characters.' });
+    }
+
+    const normalizedEmail = String(email).trim().toLowerCase();
+    const normalizedName = String(name).trim();
 
     // Check if email already exists
-    const [existing] = await pool.query('SELECT id FROM users WHERE email = ?', [email]);
+    const [existing] = await pool.query('SELECT id FROM users WHERE email = ?', [normalizedEmail]);
     if (existing.length > 0) {
       return res.status(409).json({ message: 'Email already registered.' });
     }
@@ -32,12 +40,13 @@ const register = async (req, res) => {
     const password_hash = await bcrypt.hash(password, salt);
 
     // All new registrations require Master Admin approval
-    const userRole = role || 'student';
+    // Public registration is intentionally restricted to students.
+    const userRole = publicRegistrationRole();
     const status = 'pending';
 
     const [result] = await pool.query(
       'INSERT INTO users (name, email, password_hash, role, student_staff_id, phone, status) VALUES (?, ?, ?, ?, ?, ?, ?)',
-      [name, email, password_hash, userRole, student_staff_id || null, phone || null, status]
+      [normalizedName, normalizedEmail, password_hash, userRole, student_staff_id || null, phone || null, status]
     );
 
     res.status(201).json({
@@ -60,7 +69,8 @@ const login = async (req, res) => {
     }
 
     // Find user
-    const [users] = await pool.query('SELECT * FROM users WHERE email = ?', [email]);
+    const normalizedEmail = String(email).trim().toLowerCase();
+    const [users] = await pool.query('SELECT * FROM users WHERE email = ?', [normalizedEmail]);
     if (users.length === 0) {
       return res.status(401).json({ message: 'Invalid email or password.' });
     }
@@ -92,7 +102,11 @@ const login = async (req, res) => {
         status: user.status
       },
       process.env.JWT_SECRET,
-      { expiresIn: process.env.JWT_EXPIRES_IN }
+      {
+        expiresIn: process.env.JWT_EXPIRES_IN || '15m',
+        issuer: process.env.JWT_ISSUER || 'lms-bml',
+        audience: process.env.JWT_AUDIENCE || 'lms-bml-users'
+      }
     );
 
     res.json({
@@ -153,6 +167,9 @@ const changePassword = async (req, res) => {
 
     if (!currentPassword || !newPassword) {
       return res.status(400).json({ message: 'Current and new passwords are required.' });
+    }
+    if (newPassword.length < 12) {
+      return res.status(400).json({ message: 'New password must be at least 12 characters.' });
     }
 
     const [users] = await pool.query('SELECT password_hash FROM users WHERE id = ?', [req.user.id]);
@@ -237,6 +254,7 @@ const updateUserStatus = async (req, res) => {
     if (result.affectedRows === 0) {
       return res.status(404).json({ message: 'User not found.' });
     }
+    await recordAudit(pool, req, 'user.status_changed', 'user', id, { status });
 
     res.json({ message: `User ${status} successfully.` });
   } catch (error) {
@@ -260,6 +278,7 @@ const updateUserRole = async (req, res) => {
     if (result.affectedRows === 0) {
       return res.status(404).json({ message: 'User not found.' });
     }
+    await recordAudit(pool, req, 'user.role_changed', 'user', id, { role });
 
     res.json({ message: 'User role updated successfully.' });
   } catch (error) {

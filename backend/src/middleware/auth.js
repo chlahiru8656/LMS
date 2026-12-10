@@ -1,8 +1,9 @@
 const jwt = require('jsonwebtoken');
+const pool = require('../config/db');
 require('dotenv').config();
 
 // Verify JWT token
-const authenticate = (req, res, next) => {
+const authenticate = async (req, res, next) => {
   const authHeader = req.headers.authorization;
   if (!authHeader || !authHeader.startsWith('Bearer ')) {
     return res.status(401).json({ message: 'Access denied. No token provided.' });
@@ -10,8 +11,21 @@ const authenticate = (req, res, next) => {
 
   const token = authHeader.split(' ')[1];
   try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
-    req.user = decoded;
+    const decoded = jwt.verify(token, process.env.JWT_SECRET, {
+      issuer: process.env.JWT_ISSUER || 'lms-bml',
+      audience: process.env.JWT_AUDIENCE || 'lms-bml-users'
+    });
+    const [users] = await pool.query(
+      'SELECT id, name, email, role, status FROM users WHERE id = ?',
+      [decoded.id]
+    );
+    if (users.length === 0) {
+      return res.status(401).json({ message: 'Account no longer exists.' });
+    }
+    if (users[0].status === 'rejected') {
+      return res.status(403).json({ message: 'This account has been rejected.' });
+    }
+    req.user = users[0];
     next();
   } catch (error) {
     return res.status(401).json({ message: 'Invalid or expired token.' });

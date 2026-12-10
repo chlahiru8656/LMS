@@ -1,10 +1,12 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../services/api_service.dart';
 
 class AuthProvider with ChangeNotifier {
   final ApiService _api = ApiService();
+  final FlutterSecureStorage _secureStorage = const FlutterSecureStorage();
   
   bool _isLoading = false;
   bool _isLoggedIn = false;
@@ -33,7 +35,7 @@ class AuthProvider with ChangeNotifier {
 
   Future<void> init() async {
     final prefs = await SharedPreferences.getInstance();
-    _token = prefs.getString('token');
+    _token = await _secureStorage.read(key: 'token');
     final userData = prefs.getString('user');
     if (_token != null && userData != null) {
       _user = Map<String, dynamic>.from(
@@ -61,8 +63,7 @@ class AuthProvider with ChangeNotifier {
       _user = Map<String, dynamic>.from(response.data['user']);
       _isLoggedIn = true;
 
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString('token', _token!);
+      await _secureStorage.write(key: 'token', value: _token);
       await _saveUserData();
 
       _isLoading = false;
@@ -106,7 +107,7 @@ class AuthProvider with ChangeNotifier {
 
   Future<void> logout() async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.remove('token');
+    await _secureStorage.delete(key: 'token');
     await prefs.remove('user');
     _token = null;
     _user = null;
