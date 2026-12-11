@@ -8,14 +8,15 @@ const bcrypt = require('bcryptjs');
 require('dotenv').config();
 const { migrate } = require('./migrate');
 const pool = require('./config/db');
+const { isStrongPassword } = require('./config/authPolicy');
 
 async function setup() {
   if (process.env.NODE_ENV === 'production') {
     if (!process.env.ADMIN_EMAIL || !process.env.ADMIN_PASSWORD) {
       throw new Error('ADMIN_EMAIL and ADMIN_PASSWORD are required in production');
     }
-    if (process.env.ADMIN_PASSWORD.length < 12) {
-      throw new Error('ADMIN_PASSWORD must be at least 12 characters');
+    if (!isStrongPassword(process.env.ADMIN_PASSWORD)) {
+      throw new Error('ADMIN_PASSWORD must be at least 8 characters and include lowercase, uppercase, a number, and a symbol');
     }
   }
 

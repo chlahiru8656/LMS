@@ -8,6 +8,8 @@
 4. Terminate HTTPS at a reverse proxy or load balancer.
 5. Never run `npm run seed` or set `ALLOW_TEST_SEED=true` in production.
 
+Registration lets users request a non-admin role. Every new account remains pending until a Master Admin reviews and approves it; Master Admin cannot be requested through public registration. Passwords must be at least 8 characters and contain a lowercase letter, uppercase letter, number, and symbol.
+
 ## Local full-system staging test
 
 Use an isolated stack and disposable credentials before preparing the university deployment:

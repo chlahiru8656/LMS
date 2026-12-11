@@ -746,7 +746,10 @@ class _UserManagementViewState extends State<_UserManagementView> {
                       Text(u['name'], style: const TextStyle(fontWeight: FontWeight.w600)),
                       const SizedBox(width: 8),
                       Chip(
-                        label: Text(_roleLabel(u['role']), style: TextStyle(fontSize: 10, color: _roleColor(u['role']), fontWeight: FontWeight.bold)),
+                        label: Text(
+                          isPending ? 'Requested: ${_roleLabel(u['role'])}' : _roleLabel(u['role']),
+                          style: TextStyle(fontSize: 10, color: _roleColor(u['role']), fontWeight: FontWeight.bold),
+                        ),
                         backgroundColor: _roleColor(u['role']).withValues(alpha: 0.1),
                         visualDensity: VisualDensity.compact,
                         padding: EdgeInsets.zero,

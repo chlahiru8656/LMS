@@ -1,7 +1,7 @@
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const pool = require('../config/db');
-const { publicRegistrationRole } = require('../config/authPolicy');
+const { requestedRegistrationRole, isStrongPassword } = require('../config/authPolicy');
 const { recordAudit } = require('../services/audit');
 require('dotenv').config();
 
@@ -14,8 +14,14 @@ const register = async (req, res) => {
     if (!name || !email || !password) {
       return res.status(400).json({ message: 'Name, email and password are required.' });
     }
-    if (password.length < 12) {
-      return res.status(400).json({ message: 'Password must be at least 12 characters.' });
+    if (!isStrongPassword(password)) {
+      return res.status(400).json({
+        message: 'Password must be at least 8 characters and include lowercase, uppercase, a number, and a symbol.'
+      });
+    }
+    const userRole = requestedRegistrationRole(role);
+    if (!userRole) {
+      return res.status(400).json({ message: 'Invalid requested role.' });
     }
 
     const normalizedEmail = String(email).trim().toLowerCase();
@@ -39,9 +45,7 @@ const register = async (req, res) => {
     const salt = await bcrypt.genSalt(10);
     const password_hash = await bcrypt.hash(password, salt);
 
-    // All new registrations require Master Admin approval
-    // Public registration is intentionally restricted to students.
-    const userRole = publicRegistrationRole();
+    // A selected role is only a request; accounts remain inaccessible until admin approval.
     const status = 'pending';
 
     const [result] = await pool.query(
@@ -168,8 +172,10 @@ const changePassword = async (req, res) => {
     if (!currentPassword || !newPassword) {
       return res.status(400).json({ message: 'Current and new passwords are required.' });
     }
-    if (newPassword.length < 12) {
-      return res.status(400).json({ message: 'New password must be at least 12 characters.' });
+    if (!isStrongPassword(newPassword)) {
+      return res.status(400).json({
+        message: 'New password must be at least 8 characters and include lowercase, uppercase, a number, and a symbol.'
+      });
     }
 
     const [users] = await pool.query('SELECT password_hash FROM users WHERE id = ?', [req.user.id]);

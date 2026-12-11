@@ -19,6 +19,16 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _studentIdController = TextEditingController();
   final _phoneController = TextEditingController();
   bool _obscurePassword = true;
+  String _selectedRole = 'student';
+
+  static const _roles = {
+    'student': 'Student',
+    'course_coordinator': 'Course Coordinator',
+    'instructor': 'Instructor',
+    'lab_incharge': 'Lab Incharge',
+    'lab_to': 'Lab Technical Officer',
+    'lab_assistant': 'Lab Assistant',
+  };
 
   @override
   void dispose() {
@@ -39,6 +49,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       'name': _nameController.text.trim(),
       'email': _emailController.text.trim(),
       'password': _passwordController.text,
+      'role': _selectedRole,
       'student_staff_id': _studentIdController.text.trim(),
       'phone': _phoneController.text.trim(),
     });
@@ -46,7 +57,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     if (success && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Registration successful! Your account is pending Master Admin approval.'),
+          content: Text('Registration successful! Your requested role is pending Master Admin approval.'),
           backgroundColor: Colors.green,
           duration: Duration(seconds: 4),
         ),
@@ -115,6 +126,29 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       ),
                       const SizedBox(height: 12),
 
+                      DropdownButtonFormField<String>(
+                        initialValue: _selectedRole,
+                        isExpanded: true,
+                        decoration: InputDecoration(
+                          labelText: 'Requested role',
+                          prefixIcon: const Icon(Icons.work_outline),
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                        ),
+                        items: _roles.entries.map((entry) => DropdownMenuItem(
+                          value: entry.key,
+                          child: Text(entry.value, overflow: TextOverflow.ellipsis),
+                        )).toList(),
+                        onChanged: (role) {
+                          if (role != null) setState(() => _selectedRole = role);
+                        },
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Your requested role will only be active after admin approval.',
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Colors.grey[600]),
+                      ),
+                      const SizedBox(height: 12),
+
                       TextFormField(
                         controller: _emailController,
                         keyboardType: TextInputType.emailAddress,
@@ -139,13 +173,20 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         obscureText: _obscurePassword,
                         decoration: InputDecoration(
                           labelText: 'Password',
+                          helperText: '8+ characters with lowercase, uppercase, number and symbol',
                           prefixIcon: const Icon(Icons.lock_outlined),
                           suffixIcon: IconButton(icon: Icon(_obscurePassword ? Icons.visibility_off : Icons.visibility), onPressed: () => setState(() => _obscurePassword = !_obscurePassword)),
                           border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                         ),
                         validator: (v) {
                           if (v == null || v.isEmpty) return 'Required';
-                          if (v.length < 12) return 'Minimum 12 characters';
+                          if (v.length < 8 ||
+                              !RegExp(r'[a-z]').hasMatch(v) ||
+                              !RegExp(r'[A-Z]').hasMatch(v) ||
+                              !RegExp(r'\d').hasMatch(v) ||
+                              !RegExp(r'[^A-Za-z0-9\s]').hasMatch(v)) {
+                            return 'Use 8+ characters with lowercase, uppercase, number and symbol';
+                          }
                           return null;
                         },
                       ),
