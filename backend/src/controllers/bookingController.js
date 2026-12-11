@@ -1,4 +1,5 @@
 const pool = require('../config/db');
+const { isFutureBooking } = require('../utils/bookingTime');
 
 // ============================================================
 // CREATE BOOKING REQUEST (Course Coordinator)
@@ -13,8 +14,7 @@ const createBookingRequest = async (req, res) => {
     if (end_time <= start_time) {
       return res.status(400).json({ message: 'End time must be after start time.' });
     }
-    const bookingTimestamp = new Date(`${booking_date}T${start_time}:00`);
-    if (Number.isNaN(bookingTimestamp.getTime()) || bookingTimestamp <= new Date()) {
+    if (!isFutureBooking(booking_date, start_time)) {
       return res.status(400).json({ message: 'Booking date and time must be in the future.' });
     }
 

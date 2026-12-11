@@ -231,10 +231,10 @@ const getUsageLogs = async (req, res) => {
 const recordReplenishment = async (req, res) => {
   try {
     const { id } = req.params; // consumable_id
-    const { quantity_added, supplier, cost, remarks } = req.body;
+    const { quantity_added, replenishment_date, supplier, cost, remarks } = req.body;
 
-    if (!quantity_added) {
-      return res.status(400).json({ message: 'Quantity added is required.' });
+    if (!quantity_added || !replenishment_date) {
+      return res.status(400).json({ message: 'Quantity added and replenishment date are required.' });
     }
     const numericQuantity = Number(quantity_added);
     if (!Number.isFinite(numericQuantity) || numericQuantity <= 0) {
@@ -243,22 +243,21 @@ const recordReplenishment = async (req, res) => {
 
     // Verify consumable exists
     const connection = await pool.getConnection();
-    await connection.beginTransaction();
-    const [consumable] = await connection.query(
-      'SELECT id FROM consumables WHERE id = ? FOR UPDATE',
-      [id]
-    );
-    if (consumable.length === 0) {
-      await connection.rollback();
-      connection.release();
-      return res.status(404).json({ message: 'Consumable not found.' });
-    }
-
     try {
+      await connection.beginTransaction();
+      const [consumable] = await connection.query(
+        'SELECT id FROM consumables WHERE id = ? FOR UPDATE',
+        [id]
+      );
+      if (consumable.length === 0) {
+        await connection.rollback();
+        return res.status(404).json({ message: 'Consumable not found.' });
+      }
+
       const [result] = await connection.query(
-        `INSERT INTO replenishments (consumable_id, quantity_added, supplier, cost, remarks, created_by)
-         VALUES (?, ?, ?, ?, ?, ?)`,
-        [id, numericQuantity, supplier || null, cost || null, remarks || null, req.user.id]
+        `INSERT INTO replenishments (consumable_id, quantity_added, replenishment_date, supplier, cost, remarks, created_by)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        [id, numericQuantity, replenishment_date, supplier || null, cost || null, remarks || null, req.user.id]
       );
 
       await connection.query(
